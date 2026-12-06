@@ -1,0 +1,17 @@
+{
+  "name": "conoce-hidalgo/platform",
+  "description": "Plataforma para negocios locales verificados de Hidalgo.",
+  "type": "project",
+  "require": {
+    "php": ">=8.1",
+    "phpmailer/phpmailer": "^7.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": [
+        "app/",
+        "src/"
+      ]
+    }
+  }
+}

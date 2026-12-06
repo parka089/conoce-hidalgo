@@ -1,0 +1,11 @@
+vendor/
+.env
+.DS_Store
+node_modules/
+*.log
+/.refact/
+/.qodo/
+/.vscode/
+/desktop.ini
+/public/uploads/*
+!/public/uploads/.htaccess

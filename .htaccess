@@ -1,0 +1,15 @@
+Options -Indexes
+
+<FilesMatch "(^\.env$|composer\.(json|lock)$|\.sql$|\.md$|\.log$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(app|src|database|scripts|vendor|\.git|\.vscode|\.refact|\.qodo)(/|$) - [F,L]
+    RewriteRule ^$ %{REQUEST_URI}public/ [R=302,L]
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ public%{REQUEST_URI} [L]
+</IfModule>
