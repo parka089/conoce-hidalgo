@@ -74,7 +74,10 @@ if ($businessId > 0) {
         $logoColumnCheck->execute();
         $logoColumnReady = (bool) $logoColumnCheck->fetchColumn();
         $logoColumn = $logoColumnReady ? ', logo_path' : '';
-        $publishedQuery = $connection->prepare("SELECT id, name, category, municipality, address, phone, description, video_path, business_hours, facebook_url, instagram_url, whatsapp_phone, comments_enabled{$logoColumn} FROM businesses b WHERE b.id = :business_id AND b.is_published = 1 AND b.verification_status = 'aprobado' AND " . Billing::publicSubscriptionCondition('b') . " LIMIT 1");
+        $tiktokColumnCheck = $connection->prepare("SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'businesses' AND column_name = 'tiktok_url'");
+        $tiktokColumnCheck->execute();
+        $tiktokColumn = $tiktokColumnCheck->fetchColumn() ? ', tiktok_url' : '';
+        $publishedQuery = $connection->prepare("SELECT id, name, category, municipality, address, phone, description, video_path, business_hours, facebook_url, instagram_url, whatsapp_phone, comments_enabled{$logoColumn}{$tiktokColumn} FROM businesses b WHERE b.id = :business_id AND b.is_published = 1 AND b.verification_status = 'aprobado' AND " . Billing::publicSubscriptionCondition('b') . " LIMIT 1");
         $publishedQuery->execute(['business_id' => $businessId]);
         $publishedBusiness = $publishedQuery->fetch() ?: null;
         if ($publishedBusiness) {
@@ -361,6 +364,7 @@ $mapsLink = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($m
         .social-links svg { display:block; width:20px; height:20px; }
         .social-links .facebook-link { color:#1877f2; }
         .social-links .instagram-link { color:#c13584; }
+        .social-links .tiktok-link { color:#111; }
         .social-links .whatsapp-link { color:#25d366; }
         .photo-viewer { position:fixed; width:min(95vw,1200px); max-height:95vh; padding:42px 48px 38px; overflow:hidden; border:0; border-radius:8px; background:#10251e; }
         .photo-viewer::backdrop { background:rgba(0,0,0,.82); }
@@ -495,10 +499,11 @@ $mapsLink = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($m
                 <?php else: ?>
                     <p class="info-row">Este negocio no tiene anuncios activos por el momento.</p>
                 <?php endif; ?>
-                <?php if (!empty($publishedBusiness['facebook_url']) || !empty($publishedBusiness['instagram_url']) || strlen($whatsappDigits) >= 10): ?>
+                <?php if (!empty($publishedBusiness['facebook_url']) || !empty($publishedBusiness['instagram_url']) || !empty($publishedBusiness['tiktok_url']) || strlen($whatsappDigits) >= 10): ?>
                     <nav class="social-links" aria-label="Redes sociales oficiales del negocio">
                         <?php if (!empty($publishedBusiness['facebook_url'])): ?><a class="facebook-link" href="<?= htmlspecialchars($publishedBusiness['facebook_url'], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.4-.1-2.6-.1-2.7 0-4.5 1.7-4.5 4.7v1.9h-3v3.2h3V21h3.8Z"/></svg></a><?php endif; ?>
                         <?php if (!empty($publishedBusiness['instagram_url'])): ?><a class="instagram-link" href="<?= htmlspecialchars($publishedBusiness['instagram_url'], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.8" r="1.2" fill="currentColor"/></svg></a><?php endif; ?>
+                        <?php if (!empty($publishedBusiness['tiktok_url'])): ?><a class="tiktok-link" href="<?= htmlspecialchars($publishedBusiness['tiktok_url'], ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.6 8.4a7.3 7.3 0 0 1-4.3-1.4v8.1a5.5 5.5 0 1 1-5.5-5.5c.4 0 .8 0 1.2.1v3a2.5 2.5 0 1 0 1.3 2.2V2.5h3a7.2 7.2 0 0 0 4.3 4.3v1.6Z"/></svg></a><?php endif; ?>
                         <?php if (strlen($whatsappDigits) >= 10): ?><a class="whatsapp-link" href="https://wa.me/<?= htmlspecialchars($whatsappDigits, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a9.8 9.8 0 0 0-8.4 14.8L2.3 22l5.4-1.4A10 10 0 1 0 12 2Zm0 17.9a8 8 0 0 1-4.1-1.1l-.3-.2-3.2.8.9-3.1-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8.9-.1.2-.3.2-.5.1-.2-.1-1-.4-1.9-1.2-.7-.6-1.2-1.4-1.3-1.6-.1-.2 0-.4.1-.5l.4-.5c.1-.1.2-.3.2-.4.1-.2 0-.3 0-.5l-.7-1.7c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3-.2.2-.9.9-.9 2.1s.9 2.4 1 2.5c.1.2 1.8 2.8 4.4 3.9.6.3 1.1.4 1.4.5.6.2 1.2.2 1.6.1.5-.1 1.4-.6 1.6-1.1.2-.5.2-1 .2-1.1-.1-.1-.2-.2-.4-.3Z"/></svg></a><?php endif; ?>
                     </nav>
                 <?php else: ?>
@@ -660,7 +665,7 @@ $mapsLink = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($m
             <aside>
                 <section class="section"><h2>Información práctica</h2><div class="info-list"><div class="info-row">● <span><b>Horario</b><br><?= htmlspecialchars($business['schedule'], ENT_QUOTES, 'UTF-8'); ?></span></div><div class="info-row">● <span><b>Dirección</b><br><?= htmlspecialchars($business['address'], ENT_QUOTES, 'UTF-8'); ?></span></div><div class="info-row">● <span><b>Teléfono</b><br><?= htmlspecialchars($business['phone'], ENT_QUOTES, 'UTF-8'); ?></span></div></div></section>
                 <section class="section" id="ubicacion"><h2>Ubicación comprobada</h2><iframe class="map" title="Ubicación de <?= htmlspecialchars($business['name'], ENT_QUOTES, 'UTF-8'); ?>" loading="lazy" src="<?= htmlspecialchars($mapsUrl, ENT_QUOTES, 'UTF-8'); ?>"></iframe><p class="info-row">● <?= htmlspecialchars($business['address'], ENT_QUOTES, 'UTF-8'); ?></p></section>
-                <section class="section" id="anuncios"><h2>Anuncios y redes sociales</h2><article class="announcement-card"><h3><?= htmlspecialchars($business['coupon'], ENT_QUOTES, 'UTF-8'); ?></h3><p>Consulta con el establecimiento los detalles de esta promoción y sus próximas novedades.</p></article><p class="info-row">Aquí aparecerán los enlaces oficiales de Facebook, Instagram y WhatsApp que registre el negocio.</p></section>
+                <section class="section" id="anuncios"><h2>Anuncios y redes sociales</h2><article class="announcement-card"><h3><?= htmlspecialchars($business['coupon'], ENT_QUOTES, 'UTF-8'); ?></h3><p>Consulta con el establecimiento los detalles de esta promoción y sus próximas novedades.</p></article>                <p class="info-row">Aquí aparecerán los enlaces oficiales de Facebook, Instagram, TikTok y WhatsApp que registre el negocio.</p></section>
             </aside>
         </div>
     </main>

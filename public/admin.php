@@ -949,6 +949,7 @@ unset($pageQuery['pagina']);
             <a href="#auditorias">Auditorías físicas</a>
             <a href="#anuncios">Anuncios <span><?= $activeAnnouncements; ?>/3</span></a>
             <a href="#categorias">Categorías <span><?= count($categoryList); ?></span></a>
+            <a href="cambiar-contrasena.php">Cambiar contraseña</a>
         </nav>
         <div class="side-bottom">Panel privado<br>Conoce Hidalgo</div>
     </aside>

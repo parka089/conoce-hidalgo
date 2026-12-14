@@ -20,6 +20,7 @@ $businessCategories = [];
 $error = '';
 $categoryLoadFailed = false;
 $termsColumnsReady = false;
+$tiktokColumnReady = false;
 $registrationMediaColumns = [];
 try {
     $connection = Database::getConnection();
@@ -27,6 +28,8 @@ try {
     $businessCategories = $categoryQuery->fetchAll(PDO::FETCH_COLUMN);
     $termsColumnsCheck = $connection->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name IN ('terms_accepted_at', 'terms_version')");
     $termsColumnsReady = (int) $termsColumnsCheck->fetchColumn() === 2;
+    $tiktokColumnCheck = $connection->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'businesses' AND column_name = 'tiktok_url'");
+    $tiktokColumnReady = (int) $tiktokColumnCheck->fetchColumn() === 1;
     $mediaColumnsQuery = $connection->query("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND ((table_name = 'businesses' AND column_name IN ('video_path', 'menu_pdf_path', 'logo_path')) OR (table_name = 'business_photos' AND column_name IN ('business_id', 'file_path', 'display_order', 'is_cover')))");
     foreach ($mediaColumnsQuery->fetchAll(PDO::FETCH_ASSOC) as $mediaColumn) {
         $registrationMediaColumns[$mediaColumn['table_name']][$mediaColumn['column_name']] = true;
@@ -58,10 +61,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!is_string($_POST['csrf_token'] ??
     $contactEmail = trim($_POST['contact_email'] ?? $email);
     $facebookUrlInput = $_POST['facebook_url'] ?? '';
     $instagramUrlInput = $_POST['instagram_url'] ?? '';
+    $tiktokUrlInput = $_POST['tiktok_url'] ?? '';
     $whatsappPhoneInput = $_POST['whatsapp_phone'] ?? '';
-    $socialInputIsValid = is_string($facebookUrlInput) && is_string($instagramUrlInput) && is_string($whatsappPhoneInput);
+    $socialInputIsValid = is_string($facebookUrlInput) && is_string($instagramUrlInput) && is_string($tiktokUrlInput) && is_string($whatsappPhoneInput);
     $facebookUrl = is_string($facebookUrlInput) ? trim($facebookUrlInput) : '';
     $instagramUrl = is_string($instagramUrlInput) ? trim($instagramUrlInput) : '';
+    $tiktokUrl = is_string($tiktokUrlInput) ? trim($tiktokUrlInput) : '';
     $whatsappPhoneInput = is_string($whatsappPhoneInput) ? trim($whatsappPhoneInput) : '';
     $whatsappPhone = preg_replace('/\D+/', '', $whatsappPhoneInput);
     $termsAccepted = ($_POST['accept_terms'] ?? '') === '1';
@@ -227,7 +232,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!is_string($_POST['csrf_token'] ??
         return ($host === $domain || str_ends_with($host, '.' . $domain)) && filter_var($url, FILTER_VALIDATE_URL) !== false;
     };
 
-    if ($error !== '' || mb_strlen($legalName, 'UTF-8') > 150 || mb_strlen($subcategory, 'UTF-8') > 100 || mb_strlen($neighborhood, 'UTF-8') > 120 || mb_strlen($postalCode, 'UTF-8') > 10 || mb_strlen($facebookUrl, 'UTF-8') > 255 || mb_strlen($instagramUrl, 'UTF-8') > 255 || mb_strlen($description, 'UTF-8') > 350 || mb_strlen($phone, 'UTF-8') > 30) {
+    if ($error !== '' || mb_strlen($legalName, 'UTF-8') > 150 || mb_strlen($subcategory, 'UTF-8') > 100 || mb_strlen($neighborhood, 'UTF-8') > 120 || mb_strlen($postalCode, 'UTF-8') > 10 || mb_strlen($facebookUrl, 'UTF-8') > 255 || mb_strlen($instagramUrl, 'UTF-8') > 255 || mb_strlen($tiktokUrl, 'UTF-8') > 255 || mb_strlen($description, 'UTF-8') > 350 || mb_strlen($phone, 'UTF-8') > 30) {
         $error = $error !== '' ? $error : 'Uno de los campos excede la longitud permitida.';
     } elseif ($name === '' || $email === '' || $password === '' || $businessName === '' || $category === '' || $municipality === '' || $address === '' || $neighborhood === '' || $postalCode === '' || $phone === '' || $description === '') {
         $error = 'Completa todos los campos obligatorios.';
@@ -247,8 +252,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!is_string($_POST['csrf_token'] ??
         $error = 'Debes aceptar el aviso legal, los términos para negocios y la política de moderación.';
     } elseif (!$socialInputIsValid) {
         $error = 'Revisa los enlaces de redes sociales y el número de WhatsApp.';
-    } elseif (!$validSocialUrl($facebookUrl, 'facebook.com') || !$validSocialUrl($instagramUrl, 'instagram.com')) {
-        $error = 'Ingresa enlaces HTTPS válidos de Facebook e Instagram.';
+    } elseif (!$validSocialUrl($facebookUrl, 'facebook.com') || !$validSocialUrl($instagramUrl, 'instagram.com') || !$validSocialUrl($tiktokUrl, 'tiktok.com')) {
+        $error = 'Ingresa enlaces HTTPS válidos de Facebook, Instagram y TikTok.';
+    } elseif ($tiktokUrl !== '' && !$tiktokColumnReady) {
+        $error = 'Para registrar TikTok, primero debe aplicarse la migración database/migrations/024_business_tiktok.sql.';
     } elseif ($whatsappPhoneInput !== '' && (strlen($whatsappPhone) < 12 || strlen($whatsappPhone) > 15)) {
         $error = 'El WhatsApp debe tener entre 10 y 15 dígitos, incluido el código de país.';
     } elseif (mb_strlen($password, 'UTF-8') < 8 || preg_match('/\p{Lu}/u', $password) !== 1 || preg_match('/\p{Ll}/u', $password) !== 1 || preg_match('/\p{N}/u', $password) !== 1 || preg_match('/[^\p{L}\p{N}\s]/u', $password) !== 1) {
@@ -267,8 +274,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!is_string($_POST['csrf_token'] ??
                 'terms_version' => '2026-11-16',
             ]);
             $registeredUserId = (int) $connection->lastInsertId();
-            $businessQuery = $connection->prepare("INSERT INTO businesses (user_id, name, category, municipality, address, phone, description, verification_status, preferred_plan, legal_name, subcategory, neighborhood, postal_code, contact_email, social_url, facebook_url, instagram_url, whatsapp_phone, business_hours, video_path, is_published) VALUES (:user_id, :name, :category, :municipality, :address, :phone, :description, 'pendiente', :preferred_plan, :legal_name, :subcategory, :neighborhood, :postal_code, :contact_email, NULL, :facebook_url, :instagram_url, :whatsapp_phone, :business_hours, NULL, 0)");
-            $businessQuery->execute([
+            $businessColumns = 'user_id, name, category, municipality, address, phone, description, verification_status, preferred_plan, legal_name, subcategory, neighborhood, postal_code, contact_email, social_url, facebook_url, instagram_url, whatsapp_phone, business_hours, video_path, is_published';
+            $businessValues = ':user_id, :name, :category, :municipality, :address, :phone, :description, \'pendiente\', :preferred_plan, :legal_name, :subcategory, :neighborhood, :postal_code, :contact_email, NULL, :facebook_url, :instagram_url, :whatsapp_phone, :business_hours, NULL, 0';
+            if ($tiktokColumnReady) {
+                $businessColumns .= ', tiktok_url';
+                $businessValues .= ', :tiktok_url';
+            }
+            $businessQuery = $connection->prepare('INSERT INTO businesses (' . $businessColumns . ') VALUES (' . $businessValues . ')');
+            $businessParameters = [
                 'user_id' => $registeredUserId,
                 'name' => $businessName,
                 'category' => $category,
@@ -286,7 +299,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (!is_string($_POST['csrf_token'] ??
                 'instagram_url' => $instagramUrl ?: null,
                 'whatsapp_phone' => $whatsappPhone ?: null,
                 'business_hours' => $businessHoursJson,
-            ]);
+            ];
+            if ($tiktokColumnReady) {
+                $businessParameters['tiktok_url'] = $tiktokUrl ?: null;
+            }
+            $businessQuery->execute($businessParameters);
             $registeredBusinessId = (int) $connection->lastInsertId();
             if ($photoUploads || $singleMediaUploads) {
                 $uploadDirectory = __DIR__ . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'businesses';

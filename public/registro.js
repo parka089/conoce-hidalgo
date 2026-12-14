@@ -208,6 +208,7 @@
     }
     addField(2, 'facebook_url', 'Facebook (opcional)', {type:'url', placeholder:'https://www.facebook.com/tu-negocio', maxLength:255});
     addField(2, 'instagram_url', 'Instagram (opcional)', {type:'url', placeholder:'https://www.instagram.com/tu-negocio', maxLength:255});
+    addField(2, 'tiktok_url', 'TikTok (opcional)', {type:'url', placeholder:'https://www.tiktok.com/@tu-negocio', maxLength:255});
     const whatsappInput = addField(2, 'whatsapp_phone', 'WhatsApp (opcional)', {type:'tel', placeholder:'10 dígitos o con código de país', maxLength:20});
     if (whatsappInput) whatsappInput.inputMode = 'tel';
     const scheduleWrapper = document.createElement('fieldset');
@@ -464,6 +465,7 @@
         ['Correo de contacto', 'contact_email'],
         ['Facebook', 'facebook_url'],
         ['Instagram', 'instagram_url'],
+        ['TikTok', 'tiktok_url'],
         ['WhatsApp', 'whatsapp_phone'],
     ];
     const reviewValues = new Map();

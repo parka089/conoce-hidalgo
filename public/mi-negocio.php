@@ -47,6 +47,9 @@ $menuPdfReady = (bool) $menuPdfColumnCheck->fetchColumn();
 $logoColumnCheck = $connection->prepare("SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'businesses' AND column_name = 'logo_path'");
 $logoColumnCheck->execute();
 $logoColumnReady = (bool) $logoColumnCheck->fetchColumn();
+$tiktokColumnCheck = $connection->prepare("SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'businesses' AND column_name = 'tiktok_url'");
+$tiktokColumnCheck->execute();
+$tiktokColumnReady = (bool) $tiktokColumnCheck->fetchColumn();
 $businessQuery = $connection->prepare('SELECT * FROM businesses WHERE user_id = :user_id LIMIT 1');
 $businessQuery->execute(['user_id' => $user['id']]);
 $business = $businessQuery->fetch();
@@ -108,16 +111,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $addressInput = $_POST['address'] ?? null;
         $facebookInput = $_POST['facebook_url'] ?? null;
         $instagramInput = $_POST['instagram_url'] ?? null;
+        $tiktokInput = $_POST['tiktok_url'] ?? null;
         $whatsappInput = $_POST['whatsapp_phone'] ?? null;
         $logoFile = $_FILES['logo'] ?? null;
         $logoUpload = null;
 
-        if (!is_string($addressInput) || !is_string($facebookInput) || !is_string($instagramInput) || !is_string($whatsappInput)) {
+        if (!is_string($addressInput) || !is_string($facebookInput) || !is_string($instagramInput) || !is_string($tiktokInput) || !is_string($whatsappInput)) {
             $error = 'Revisa la dirección y los enlaces de redes sociales.';
         } else {
             $address = trim($addressInput);
             $facebookUrl = trim($facebookInput);
             $instagramUrl = trim($instagramInput);
+            $tiktokUrl = trim($tiktokInput);
             $whatsappPhoneInput = trim($whatsappInput);
             $whatsappPhone = preg_replace('/\D+/', '', $whatsappPhoneInput);
             if (strlen($whatsappPhone) === 10) {
@@ -136,10 +141,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             };
 
             if ($address === '' || mb_strlen($address, 'UTF-8') > 255
-                || mb_strlen($facebookUrl, 'UTF-8') > 255 || mb_strlen($instagramUrl, 'UTF-8') > 255) {
+                || mb_strlen($facebookUrl, 'UTF-8') > 255 || mb_strlen($instagramUrl, 'UTF-8') > 255 || mb_strlen($tiktokUrl, 'UTF-8') > 255) {
                 $error = 'La dirección es obligatoria y no debe exceder 255 caracteres. Revisa también la longitud de los enlaces.';
-            } elseif (!$validSocialUrl($facebookUrl, 'facebook.com') || !$validSocialUrl($instagramUrl, 'instagram.com')) {
-                $error = 'Ingresa enlaces HTTPS válidos de Facebook e Instagram.';
+            } elseif (!$validSocialUrl($facebookUrl, 'facebook.com') || !$validSocialUrl($instagramUrl, 'instagram.com') || !$validSocialUrl($tiktokUrl, 'tiktok.com')) {
+                $error = 'Ingresa enlaces HTTPS válidos de Facebook, Instagram y TikTok.';
+            } elseif ($tiktokUrl !== '' && !$tiktokColumnReady) {
+                $error = 'Para guardar TikTok, primero debe aplicarse la migración database/migrations/024_business_tiktok.sql.';
             } elseif ($whatsappPhoneInput !== '' && (strlen($whatsappPhone) < 12 || strlen($whatsappPhone) > 15)) {
                 $error = 'El WhatsApp debe tener entre 10 y 15 dígitos, incluido el código de país.';
             } elseif (is_array($logoFile) && ($logoFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE
@@ -182,6 +189,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 if ($error === '') {
                     $updateFields = 'address = :address, facebook_url = :facebook_url, instagram_url = :instagram_url, whatsapp_phone = :whatsapp_phone';
+                    if ($tiktokColumnReady) {
+                        $updateFields .= ', tiktok_url = :tiktok_url';
+                    }
                     if ($logoPath !== null) {
                         $updateFields .= ', logo_path = :logo_path';
                     }
@@ -194,6 +204,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'business_id' => $businessId,
                         'user_id' => $user['id'],
                     ];
+                    if ($tiktokColumnReady) {
+                        $updateParameters['tiktok_url'] = $tiktokUrl !== '' ? $tiktokUrl : null;
+                    }
                     if ($logoPath !== null) {
                         $updateParameters['logo_path'] = $logoPath;
                     }
@@ -1147,7 +1160,7 @@ $profileCompletion = (int) round(count(array_filter($profileFields, static fn ($
     </style>
 </head>
 <body>
-    <header class="topbar"><a class="topbar-brand" href="mi-negocio.php"><img class="brand-logo" src="assets/logo-conoce-hidalgo.png" alt="Conoce Hidalgo"></a><div class="topbar-business"><strong><?= $escape($business['name']); ?></strong><small><?= $business['verification_status'] === 'aprobado' ? '● Sello Verificado Presencial' : 'Perfil en revisión'; ?> · <?= $escape($business['municipality']); ?></small></div><div class="topbar-actions"><a class="dashboard-link" href="#menu">Crear mi menú</a><?php if ($activeSubscription): ?><?php if ($business['is_published']): ?><a class="button secondary" href="negocio.php?id=<?= (int) $business['id']; ?>">Ver ficha pública</a><?php endif; ?><a class="dashboard-link" href="#cupones">Crear publicación / cupón</a><?php endif; ?><form method="POST"><input type="hidden" name="action" value="logout"><input type="hidden" name="csrf_token" value="<?= $escape($csrfToken); ?>"><button class="logout" type="submit">Cerrar sesión</button></form></div></header>
+    <header class="topbar"><a class="topbar-brand" href="mi-negocio.php"><img class="brand-logo" src="assets/logo-conoce-hidalgo.png" alt="Conoce Hidalgo"></a><div class="topbar-business"><strong><?= $escape($business['name']); ?></strong><small><?= $business['verification_status'] === 'aprobado' ? '● Sello Verificado Presencial' : 'Perfil en revisión'; ?> · <?= $escape($business['municipality']); ?></small></div><div class="topbar-actions"><a class="dashboard-link" href="#menu">Crear mi menú</a><?php if ($activeSubscription): ?><?php if ($business['is_published']): ?><a class="button secondary" href="negocio.php?id=<?= (int) $business['id']; ?>">Ver ficha pública</a><?php endif; ?><a class="dashboard-link" href="#cupones">Crear publicación / cupón</a><?php endif; ?><a class="dashboard-link" href="cambiar-contrasena.php">Cambiar contraseña</a><form method="POST"><input type="hidden" name="action" value="logout"><input type="hidden" name="csrf_token" value="<?= $escape($csrfToken); ?>"><button class="logout" type="submit">Cerrar sesión</button></form></div></header>
     <main>
         <section class="panel comments-control" id="comentarios-control">
             <div class="panel-heading"><div><h2>Comentarios de clientes</h2><p><?= $business['comments_enabled'] ? 'Los clientes pueden publicar nuevos comentarios en tu negocio.' : 'Los clientes no pueden publicar comentarios nuevos. Las reseñas existentes siguen visibles.'; ?></p></div></div>

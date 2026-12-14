@@ -73,6 +73,7 @@ CREATE TABLE businesses (
     social_url VARCHAR(255),
     facebook_url VARCHAR(255),
     instagram_url VARCHAR(255),
+    tiktok_url VARCHAR(255) NULL,
     whatsapp_phone VARCHAR(30),
     business_hours TEXT,
     video_path VARCHAR(255) NULL,

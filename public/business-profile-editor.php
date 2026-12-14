@@ -12,6 +12,7 @@ if (!defined('CONOCE_HIDALGO_BUSINESS_PAGE')) {
         <div><dt>WhatsApp</dt><dd><?= $escape($business['whatsapp_phone'] ?: 'No registrado'); ?></dd></div>
         <div><dt>Facebook</dt><dd><?= $escape($business['facebook_url'] ?: 'No registrado'); ?></dd></div>
         <div><dt>Instagram</dt><dd><?= $escape($business['instagram_url'] ?: 'No registrado'); ?></dd></div>
+        <div><dt>TikTok</dt><dd><?= $escape($business['tiktok_url'] ?? 'No registrado'); ?></dd></div>
         <div class="field full"><dt>Descripción</dt><dd><?= $escape($business['description'] ?: 'Sin descripción'); ?></dd></div>
     </dl>
     <?php if ($businessLogoPath !== null): ?>
@@ -34,6 +35,11 @@ if (!defined('CONOCE_HIDALGO_BUSINESS_PAGE')) {
                 <div class="field">
                     <label for="profile_instagram">Instagram</label>
                     <input id="profile_instagram" name="instagram_url" type="url" maxlength="255" placeholder="https://instagram.com/..." value="<?= $escape($business['instagram_url'] ?? ''); ?>">
+                </div>
+                <div class="field">
+                    <label for="profile_tiktok">TikTok</label>
+                    <input id="profile_tiktok" name="tiktok_url" type="url" maxlength="255" placeholder="https://www.tiktok.com/@tu-negocio" value="<?= $escape($business['tiktok_url'] ?? ''); ?>">
+                    <?php if (!$tiktokColumnReady): ?><small>Aplica la migración 024 para guardar este enlace.</small><?php endif; ?>
                 </div>
                 <div class="field">
                     <label for="profile_whatsapp">WhatsApp</label>
