@@ -26,6 +26,7 @@
     wrap.appendChild(layout);
     intro.classList.add('registration-intro');
     layout.append(intro, card);
+    const csrfTokenInput = form.querySelector('input[name="csrf_token"]');
     form.replaceChildren();
     const introBadge = intro.querySelector('.eyebrow');
     const introTitle = intro.querySelector('h1');
@@ -574,7 +575,7 @@
         submitButton.textContent = 'Crear cuenta';
         navigation.appendChild(submitButton);
     }
-    form.append(...panels, navigation, planInput);
+    form.append(...panels, navigation, planInput, csrfTokenInput);
 
     progress.addEventListener('click', (event) => {
         const button = event.target.closest('.wizard-step-button');
