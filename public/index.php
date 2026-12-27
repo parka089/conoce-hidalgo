@@ -178,7 +178,7 @@ $municipalities = [
     <style>
         :root { --green:#075c3c; --green-dark:#03442c; --orange:#d86b24; --ink:#17352c; --muted:#71817d; --paper:#fff; --lavender:#f7f5ff; --line:#e1e8e4; }
         * { box-sizing:border-box; }
-        body { margin:0; color:var(--ink); background:linear-gradient(rgba(4,34,26,.48),rgba(4,34,26,.62)),url('assets/fondo-hidalgo.png') center / cover fixed; font-family:'DM Sans',sans-serif; font-size:13px; }
+        body { margin:0; color:var(--ink); background:linear-gradient(rgba(4,34,26,.48),rgba(4,34,26,.62)),url('assets/fondo-hidalgo.webp') center / cover fixed; font-family:'DM Sans',sans-serif; font-size:13px; }
         a { color:inherit; text-decoration:none; }
         .container { width:min(1050px,calc(100% - 36px)); margin:0 auto; }
         .topbar { background:#fff; border-bottom:1px solid var(--line); }

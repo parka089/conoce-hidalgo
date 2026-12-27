@@ -1,5 +1,5 @@
 body {
-    background: linear-gradient(rgba(4, 34, 26, .48), rgba(4, 34, 26, .62)), url('fondo-hidalgo.png') center / cover fixed !important;
+    background: linear-gradient(rgba(4, 34, 26, .48), rgba(4, 34, 26, .62)), url('fondo-hidalgo.webp') center / cover fixed !important;
 }
 
 .workspace .intro,
