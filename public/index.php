@@ -160,7 +160,7 @@ $municipalities = [
     'Pachuca de Soto', 'Pacula', 'Pisaflores', 'Progreso de Obregón', 'San Agustín Tlaxiaca', 'San Bartolo Tutotepec',
     'San Felipe Orizatlán', 'San Salvador', 'Santiago de Anaya', 'Santiago Tulantepec de Lugo Guerrero', 'Singuilucan',
     'Tasquillo', 'Tecozautla', 'Tenango de Doria', 'Tepeapulco', 'Tepehuacán de Guerrero', 'Tepeji del Río de Ocampo',
-    'Tepetitlán', 'Tetepango', 'Tezontepec de Aldama', 'Tianguistengo', 'Tlahuelilpan', 'Tlahuiltepa', 'Tlanalapa',
+    'Tepetitlán', 'Tetepango', 'Tezontepec de Aldama', 'Tianguistengo', 'Tizayuca', 'Tlahuelilpan', 'Tlahuiltepa', 'Tlanalapa',
     'Tlanchinol', 'Tlaxcoapan', 'Tolcayuca', 'Tula de Allende', 'Tulancingo de Bravo', 'Villa de Tezontepec',
     'Xochicoatlán', 'Xochiatipan', 'Yahualica', 'Zacualtipán de Ángeles', 'Zapotlán de Juárez', 'Zempoala', 'Zimapán'
 ];
