@@ -257,6 +257,7 @@ $placeCount = 3 + count($registeredBusinesses);
                     <option value="Mineral de la Reforma" <?= $municipality === 'Mineral de la Reforma' ? 'selected' : ''; ?>>Mineral de la Reforma</option>
                     <option value="Tulancingo" <?= $municipality === 'Tulancingo' ? 'selected' : ''; ?>>Tulancingo</option>
                     <option value="Ixmiquilpan" <?= $municipality === 'Ixmiquilpan' ? 'selected' : ''; ?>>Ixmiquilpan</option>
+                    <option value="Tizayuca" <?= $municipality === 'Tizayuca' ? 'selected' : ''; ?>>Tizayuca</option>
                 </select>
                 <select>
                     <option>Valoración</option>
